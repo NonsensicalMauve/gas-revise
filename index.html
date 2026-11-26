@@ -57,6 +57,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (min-width:900px){.steps{grid-template-columns:repeat(7,1fr)}}
 
 .foot{max-width:980px;margin:18px auto 28px;padding:0 14px;font-size:12px;color:var(--mute);line-height:1.5}
+.qz-nums{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.qz-nums button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
+.qz-nums .a{border-color:var(--accent);color:var(--ink)}.qz-nums .f{border-color:var(--warn);color:var(--warn)}.qz-nums .c{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.qz-q{font-size:19px;margin:14px 0}
+.qz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.qz-opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft);font-weight:600}
+.qz-rev{border-top:1px solid var(--line);padding:10px 0}.qz-rev p{margin:4px 0}
+.qz-paper{border-top:1px solid var(--line);padding:8px 0}
+.qz-nums .r{border-color:var(--ok);color:var(--ok)}.qz-nums .w{border-color:var(--bad);color:var(--bad)}
+.qz-opt:disabled{cursor:default}.qz-opt.r{border-color:var(--ok);color:var(--ok);font-weight:600}.qz-opt.w{border-color:var(--bad);color:var(--bad)}
+.qz-fb{border-left:3px solid var(--ok);padding:6px 12px;margin:10px 0}.qz-fb.w{border-color:var(--bad)}.qz-fb p{margin:4px 0}
 </style>
 <style>/* The look of the app, shared by the class app and the personal copy. Loaded after style.css and only overrides it.
    Pure black page, #111113 grouped cards, hairline dividers, #8e8e93 secondary text, bright pills with black text and a soft
@@ -2809,7 +2820,7 @@ b.onclick=function(){var n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{l
 <script>globalThis.GR = globalThis.GR || {};
 (function (GR) {
   var KEY = GR.STORE || "gasRevise"; // the personal build sets its own key
-  var OBJ = ["box", "flag", "scores", "steps", "misses", "examResults"];
+  var OBJ = ["box", "flag", "scores", "steps", "misses", "examResults", "quiz"];
   function isObj(x) { return x && typeof x === "object" && !Array.isArray(x); }
   // Each cleaner returns the fixed value, or undefined to drop the entry.
   function pct(v) { return typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(100, v)) : undefined; }
@@ -2845,7 +2856,7 @@ b.onclick=function(){var n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{l
     OBJ.forEach(function (k) { if (!isObj(s[k])) s[k] = {}; });
     if (!Array.isArray(s.mine)) s.mine = [];
     s.mine = GR.cleanMine(s.mine);
-    clean(s.scores, pct); clean(s.examResults, pct);
+    clean(s.scores, pct); clean(s.examResults, pct); clean(s.quiz, pct);
     clean(s.box, count); clean(s.misses, count);
     clean(s.steps, bool); clean(s.flag, bool);
     if (typeof s.qa !== "string") s.qa = "";
@@ -3275,6 +3286,332 @@ globalThis.GR = globalThis.GR || {};
         (e.tips.length ? '<h3>Tips <span class="badge b-group">Classmates · unofficial</span></h3><ul>' + e.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "") + "</div>";
     }).join("");
   };
+})(globalThis.GR);
+</script>
+<script>// Practice papers (multiple choice). Each question is [question, right answer, wrong, wrong, wrong, source, why].
+// Source "doc-id:page" opens the handout at that page. Right answers come from the checked flashcards (js/data-cards.js);
+// the Health & Safety paper's first 30 cover the same topics as Access's own online quiz, in our own words. Options are shuffled when shown.
+(function (GR) {
+  var HS = "h-health-safety", V = "h04-ventilation", P = "h05-pipework", T = "h06-tightness", FL = "h11-flueing", BE = "h-basic-electrics",
+    HW = "h-hwss", WR = "h-wras", US = "h-unsafe-situations", L = "h01-legislation", LB = "h13-labels", MT = "h20-meters", GRT = "h09-gas-rate",
+    CB = "h03-combustion", CA = "h15-combustion-analysis", RG = "h07-regulators", CH = "h14-central-heating", EM = "h02-emergency",
+    SH = "h18-space-heating", WH = "h19-water-heaters";
+  GR.PAPERS = [
+    { id: "hs", code: "DSG3 1A", title: "Health & Safety", pass: 65, minutes: 60, qs: [
+      ["What is the safest way to lift a heavy load?", "Back straight, knees bent, lifting with your legs", "Back bent, legs straight", "As fast as you can, in one jerk", "Up onto one shoulder", HS + ":29", "Keep the load close and let your leg muscles do the work; a bent back puts the strain on your spine."],
+      ["Which three things make up the fire triangle?", "Heat, fuel and oxygen", "Water, air and ignition", "Smoke, flame and exit", "Alarm, extinguisher and fire", "", "Take any one away and the fire goes out."],
+      ["What does COSHH stand for?", "Control of Substances Hazardous to Health", "Care of Staff Safety and Hygiene", "Containment of Sanitation and Hazardous Substances", "Control of Site Safety, Health and Hazards", L + ":33", "CoSHH 2002: employers must assess the risk from hazardous substances and put controls such as PPE in place."],
+      ["Why does good housekeeping matter for safety?", "It cuts the risk of slips, trips and falls", "It keeps cleaning costs down", "It looks good to inspectors", "It is only about appearance", "", "Tools, cables and offcuts left lying about are the commonest cause of slips, trips and falls on site."],
+      ["What does the Health and Safety at Work Act 1974 require of employers?", "To ensure the health, safety and welfare of employees and others affected by the work", "To provide private health insurance", "To provide free meals on site", "To pay for all staff training in the employee's own time", L + ":6", "The Act covers everyone at work: employers must give information, instruction, training and supervision, so far as reasonably practicable."],
+      ["Manual handling injuries are most often caused by:", "Lifting, pushing or pulling loads incorrectly", "Wearing the wrong uniform", "Using a phone", "Sitting at a desk", "", "Most manual handling injuries (backs especially) come from lifting, pushing or pulling with poor technique."],
+      ["You find asbestos-containing material in good condition. What is the right approach?", "Leave it undisturbed and report it", "Sweep it up with a broom", "Break it up and bag it yourself", "Burn it", HS + ":22", "Asbestos is only dangerous when the fibres are released."],
+      ["Which colour names match the three common types of asbestos?", "White, brown and blue", "White, grey and black", "Red, brown and blue", "Green, white and yellow", HS + ":23", "White = chrysotile, brown = amosite, blue = crocidolite."],
+      ["What does RIDDOR stand for?", "Reporting of Injuries, Diseases and Dangerous Occurrences Regulations", "Reporting Incidents Directly to Directors on Request", "Regulations for Injuries, Dangers, Diseases and Other Risks", "Register of Industrial Diseases and Dangerous Occurrences Records", HS + ":7", "RIDDOR makes employers report work deaths, specified injuries, some diseases and dangerous occurrences."],
+      ["Who must provide PPE that a risk assessment says is needed?", "The employer, free of charge", "The employee", "The supplier of the tools", "The HSE", HS + ":16", "If the risk assessment says PPE is needed, the employer supplies it free and you must use it as instructed."],
+      ["Which extinguisher is the usual choice for a fire in live electrical equipment?", "CO₂ (black label)", "Water (red label)", "Foam (cream label)", "Wet chemical (yellow label)", "", "CO₂ does not conduct electricity and leaves no residue. Never use water on live electrics."],
+      ["A safety procedure is unclear to you. What should you do?", "Ask your supervisor to explain it before starting", "Work it out as you go", "Follow what you did on the last job", "Skip that step", "", "Never guess with a safety procedure: get it explained first, before the job starts."],
+      ["What does a yellow triangular sign mean?", "Warning of a hazard", "You must do something (mandatory)", "Safe condition, e.g. first aid or exit", "Something is prohibited", "", "Yellow triangle = warning (caution, hazard ahead). Red = prohibition, blue = mandatory, green = safe condition."],
+      ["What is a risk assessment for?", "Spotting hazards and deciding how to stop them causing harm", "Working out the price of the job", "Recording staff absence", "Proving who was to blame after an accident", "", "A risk assessment finds what could cause harm, who could be hurt, and what controls bring the risk down."],
+      ["What colour are mandatory signs (\"you must\")?", "Blue", "Green", "Red", "Yellow", "", "Blue circles mean you must do something, e.g. wear eye protection."],
+      ["What is the first step when giving first aid?", "Check the area is safe for you and the casualty", "Treat the worst injury", "Move the casualty", "Give them a drink", "", "Check for danger first, or you can become a second casualty."],
+      ["What should you do before using any PPE?", "Inspect it for damage", "Lend it to a workmate to try", "Wash it in solvent", "Adjust it so it is loose", "", "Damaged PPE may not protect you, so check it every time before you put it on."],
+      ["How should hazardous substances be stored?", "In suitable, clearly labelled containers", "In any spare drinks bottle", "Next to a heat source so they stay dry", "Wherever is nearest to the job", "", "Keep them in their proper labelled containers so nobody mistakes them, and follow the safety data sheet."],
+      ["Which body is told about serious workplace accidents under RIDDOR?", "The HSE", "The local council's planning office", "The Gas Safe Register", "The police only", "", "Under RIDDOR, reports go to the HSE (the enforcing authority), mostly online."],
+      ["Who has the main legal responsibility for health and safety at a workplace?", "The employer", "The newest employee", "The customer", "The local authority", "", "The employer carries the main duty, although employees must also look after themselves and others."],
+      ["What is special about a double-insulated (Class II) power tool?", "It needs no earth connection", "It is waterproof", "It can only be used by electricians", "It runs on batteries only", "", "Class II tools have two layers of insulation, so no exposed metal can become live; the symbol is a square in a square."],
+      ["Why is health and safety training important?", "So people know how to work safely and what to do in an emergency", "It fills quiet time", "It is only needed for managers", "It replaces the need for PPE", "", "Training means people know the safe way to work, the hazards, and what to do if something goes wrong."],
+      ["Which of these must be reported under RIDDOR?", "A broken arm from a fall at work", "A minor paper cut", "A cold caught from a workmate", "Arriving late for work", HS + ":7", "A fracture (other than to fingers, thumbs or toes) is a specified injury."],
+      ["What is recorded in the accident book?", "Every injury at work, even minor ones", "Only injuries that need hospital", "Injuries that happen at home", "Daily job lists", HS + ":40", "Record every injury, however small. The book protects you if you later need time off or want to claim."],
+      ["You discover a fire at work. What is the first thing to do?", "Raise the alarm", "Finish what you are doing", "Tell only your manager", "Try to put it out before telling anyone", "", "Raise the alarm first so everyone can get out; only tackle a small fire if you are trained and it is safe."],
+      ["Which part of the body do asbestos-related diseases mainly affect?", "The lungs", "The liver", "The kidneys", "The skin", "", "Breathed-in asbestos fibres cause lung diseases such as mesothelioma, asbestosis and lung cancer, often decades later."],
+      ["Which body enforces health and safety law in most UK workplaces?", "The Health and Safety Executive (HSE)", "Ofgem", "The NHS", "Trading Standards", "", "The HSE enforces in factories, sites and most workplaces; local councils cover places like shops and offices."],
+      ["What colour is a water fire extinguisher's label?", "Red", "Black", "Blue", "Cream", "", "Water red, foam cream, powder blue, CO₂ black, wet chemical yellow."],
+      ["Who is responsible for health and safety at work?", "Both employers and employees", "Only the employer", "Only the health and safety manager", "Only the HSE", L + ":6", "Employers must provide a safe workplace, and employees must take care of themselves and anyone their work affects."],
+      ["What does PPE stand for?", "Personal Protective Equipment", "Professional Power Equipment", "Public Protection in Emergencies", "Personal Property and Effects", "", "PPE is the last line of defence, used after other controls have been put in place."],
+      ["What does PUWER stand for?", "Provision and Use of Work Equipment Regulations", "Protection of Users of Work Electrical Regulations", "Powered and Unpowered Work Equipment Rules", "Provision of Uniform, Welfare and Equipment Regulations", HS + ":67", "PUWER 1998: work equipment must be suitable, maintained, inspected, and used only by trained people."],
+      ["An injury keeps someone off their normal work. After how many days does it become RIDDOR reportable?", "More than 7 days", "More than 1 day", "More than 3 days", "More than 14 days", HS + ":7", "Over 7 consecutive days off work or off normal duties is reportable. Over 3 days only goes in the accident book."],
+      ["What is the correct angle for a leaning ladder?", "4 up to 1 out (about 75°)", "2 up to 1 out", "1 up to 1 out (45°)", "10 up to 1 out", HS + ":57", "1 unit out at the base for every 4 units up (about 75°). Check the ladder before every use."],
+      ["From how many employees must an employer have a written health and safety policy?", "Five or more", "Two or more", "Ten or more", "Fifty or more", HS + ":67", "Five or more employees must have the policy written down, and staff can see it at any time."],
+      ["What is the legal status of an Approved Code of Practice (ACOP)?", "Not compulsory, but not following it can be used as evidence against you", "It is law and must be followed word for word", "It is advice only and has no legal weight", "It applies only to employers with 250 or more staff", HS + ":67", "You can follow another way that is just as safe, but in court, not following an ACOP can be used as evidence against you."],
+      ["What is a dynamic risk assessment?", "A continuous check while you work: stop, think, act when conditions change", "A written assessment done once a year", "An assessment carried out by the HSE", "A check of the van before driving", HS + ":65", "Conditions change during a job: stop, think about what has changed, and act to reduce the risk before carrying on."],
+      ["What is a permit to work?", "A formal written system for high-risk jobs saying what work is allowed and when", "A card proving you are Gas Safe registered", "A replacement for the risk assessment", "A customer's signature on the job sheet", HS + ":21", "It is a formal written system for high-risk work. It does not replace a risk assessment; the two work together."],
+      ["What is the National Gas Emergency number?", "0800 111 999", "0800 408 5500", "101", "0800 555 111", EM + ":17", "Call it when gas smell persists after isolating and ventilating, or for any escape you cannot make safe."],
+      ["Which standard must a CO alarm meet?", "BS EN 50291", "BS 6891", "BS EN 1775", "BS 5440", CB + ":53", "BS EN 50291 is the standard for domestic CO alarms; look for it on the alarm or its packaging."],
+      ["How must an employer give staff the basic health and safety law information?", "Display the HSE's approved poster, or give each worker the approved leaflet", "Email the Act to every employee", "Read it out at the interview", "Nothing is required", HS + ":5", "The Health and Safety Information for Employees Regulations 1989 require the poster on display or the leaflet given out."]
+    ] },
+    { id: "inst", code: "DSG3 2.3A", title: "Installation & Maintenance", pass: 70, minutes: 40, qs: [
+      ["An open-flued boiler of 19 kW net is in a room. What permanent vent does it need?", "60 cm²", "95 cm²", "35 cm²", "120 cm²", V + ":57", "(19 − 7) × 5 = 60."],
+      ["An open-flued boiler of 32 kW net is in a room. What vent size?", "125 cm²", "160 cm²", "250 cm²", "90 cm²", V + ":57", "(32 − 7) × 5 = 125."],
+      ["A room-sealed boiler, range-rated 12–32 kW net and set to 18.5 kW, is in a compartment vented direct to outside. What vents?", "160 cm² high and 160 cm² low", "92.5 cm² high and 92.5 cm² low", "125 cm² high and 125 cm² low", "160 cm² high and 320 cm² low", V + ":66", "Use the maximum input: 32 × 5 = 160. No 7 kW deduction in a compartment."],
+      ["A room-sealed boiler of 22 kW net is in a compartment vented direct to outside. What vents?", "110 cm² high and 110 cm² low", "220 cm² high and 220 cm² low", "75 cm² high and 75 cm² low", "110 cm² high and 220 cm² low", V + ":67", "5 cm² per kW at each level."],
+      ["An open-flued boiler of 25 kW net is in a compartment ventilated through an internal room. What compartment vents?", "250 cm² high and 500 cm² low", "125 cm² high and 250 cm² low", "250 cm² high and 250 cm² low", "500 cm² high and 250 cm² low", V + ":63", "Through a room: 10 cm² per kW high, 20 cm² per kW low."],
+      ["For which of these can the 7 kW adventitious allowance NOT be deducted?", "An appliance in a compartment", "An open-flued boiler in a kitchen", "An open-flued water heater in a utility room", "An open-flued back boiler in a lounge", V + ":62", "No allowance for adventitious air may be made inside a compartment, so it gets full ventilation."],
+      ["How big is the adventitious ventilation allowance and how often can it be counted?", "35 cm², once per room", "35 cm², once per appliance", "50 cm², once per room", "100 cm², once per appliance", V + ":14", "35 cm² covers about 7 kW net. It comes off the total once per room, not once per appliance."],
+      ["The first vent is 90 cm² and the air path runs through three rooms in series. What size are the later vents?", "135 cm²", "90 cm²", "180 cm²", "45 cm²", V + ":58", "50% bigger: 90 × 1.5."],
+      ["A pipe duct has a cross-section of 9.5 m². What vent is needed at high and low level?", "0.0633 m²", "0.05 m²", "0.095 m²", "0.633 m²", P + ":84", "Over 7.5 m²: 1/150 of the area. 9.5 ÷ 150."],
+      ["A flueless space heater of 5.2 kW net is in a living room. What vent size?", "237.5 cm²", "100 cm²", "286 cm²", "137.5 cm²", SH + ":59", "100 + (5.2 − 2.7) × 55."],
+      ["Two DFE (decorative fuel effect) fires share one room. What ventilation?", "235 cm²", "200 cm²", "100 cm²", "270 cm²", SH + ":53", "100 each, plus 35 because the allowance counts only once."],
+      ["What is the rule for the openings in an air vent grille?", "A 5 mm ball must pass, a 10 mm ball must not", "A 6 mm ball must pass, a 16 mm ball must not", "A 10 mm ball must pass, a 25 mm ball must not", "A 2 mm ball must pass, a 5 mm ball must not", V + ":33", "Under 5 mm, dust and lint block the grille; over 10 mm, vermin can get in."],
+      ["A grille has 14 slots, each 103 mm × 10 mm. What is its free area?", "144 cm²", "1,442 cm²", "14.4 cm²", "103 cm²", V + ":35", "14 × 1030 = 14,420 mm² ÷ 100."],
+      ["What is the highest a vent may be in an internal wall or door?", "450 mm above floor level", "150 mm above floor level", "1 m above floor level", "At ceiling level only", V + ":46", "Keeping vents in internal walls and doors low (450 mm max) cuts how far smoke spreads in a fire."],
+      ["Main equipotential bonding to the gas installation pipe: what size and where?", "At least 10 mm², within 600 mm of the meter outlet, before any tee", "At least 6 mm², anywhere on the pipework", "At least 10 mm², on the service pipe before the meter", "At least 2.5 mm², within 2 m of the meter", P + ":70", "10 mm² minimum, on the consumer's side as close to the meter as practicable (600 mm max inside), before any branch."],
+      ["You find there is no main bonding on the gas pipework. What must you do?", "Tell the responsible person it needs upgrading by a competent person", "Fit it yourself before leaving", "Class the installation Immediately Dangerous", "Nothing, it is not a gas matter", L + ":66", "Bonding is electrical work. Tell the responsible person it needs upgrading by a competent person."],
+      ["When must a temporary continuity bond be used?", "Whenever you break into a gas way", "Only when replacing a meter", "Only on steel pipework", "Only if the pipe is not earthed", P + ":60", "It stops sparks or a shock when the pipe is cut, if the pipework has become live."],
+      ["What is the minimum gap between a gas pipe and an electricity meter or consumer unit?", "150 mm", "25 mm", "50 mm", "300 mm", P + ":69", "25 mm applies to cables, switches and sockets."],
+      ["How do you check existing pipework is not electrically live before working on it?", "Prove the tester, test the pipe, prove the tester again", "Touch it with the back of your hand", "Test the pipe once with a voltage stick", "Turn off the gas at the ECV", P + ":62", "Prove the tester works, test the pipe, then prove the tester again so you know the 'dead' reading was genuine."],
+      ["Where does the GSIUR Regulation 15 notice (what to do if gas escapes) go?", "On or near the primary meter", "On the boiler casing", "Inside the consumer unit", "On the front door", LB + ":23", "Reg 15 requires the suitably worded notice on or near the primary meter, telling the customer what to do if gas escapes."],
+      ["Which label goes on a flueless instantaneous water heater?", "The 5-minute label", "The balanced compartment label", "The live gas tag", "A hearth plate", LB + ":18", "Flueless water heaters must not run for long, so the label shows the maximum run time."],
+      ["A new appliance cannot be commissioned today. What must you do?", "Disconnect it, seal the supply and attach a do not use label", "Leave it connected and tell the customer not to use it", "Turn it off at the appliance isolation valve only", "Commission it at reduced rate", US + ":5", "An appliance that has not been commissioned must be disconnected, sealed and labelled do not use until it is."],
+      ["Spillage of flue gases from an open-flued appliance is classed as:", "Immediately Dangerous", "At Risk", "Not to current standards", "A RIDDOR report only", US + ":25", "Flue gas spillage puts CO into the room, so it is an immediate danger to life."],
+      ["What is the key difference in making safe between At Risk and Immediately Dangerous?", "At Risk is turned off; Immediately Dangerous is disconnected and sealed", "At Risk is disconnected; Immediately Dangerous is only labelled", "Both are disconnected and sealed", "Neither needs the responsible person's permission", US + ":30", "At Risk: turn off and label with the user's permission. Immediately Dangerous: disconnect, seal and label."],
+      ["The customer refuses to let you disconnect an Immediately Dangerous appliance. What next?", "Try to turn it off and call 0800 111 999 straight away", "Disconnect it anyway", "Leave and send a letter", "Call the police", US + ":27", "If they refuse, turn it off if you can and call 0800 111 999 straight away; record the refusal on the warning notice."],
+      ["Within how long must a dangerous gas fitting be reported online under RIDDOR?", "14 days", "24 hours", "7 days", "28 days", US + ":20", "Report dangerous gas fittings via the HSE RIDDOR website within 14 days of finding them."],
+      ["A gas fire or water heater over 14 kW gross is to go in a bedroom. What does GSIUR Reg 30 require?", "It must be room sealed", "It must have an atmosphere sensing device", "It needs a 100 cm² vent", "It is not allowed at all", L + ":82", "Reg 30: space or water heaters over 14 kW gross in a bedroom or sleeping room must be room sealed."],
+      ["What is the minimum vertical flue directly above a draught diverter?", "600 mm", "300 mm", "450 mm", "1 m", FL + ":29", "At least 600 mm of vertical flue straight above the draught diverter gets the flue drawing."],
+      ["On a spillage test the appliance spills at first. What do you do?", "Run it for 10 more minutes and test again", "Class it Not to current standards", "Open a window and pass it", "Turn off the extract fans and retest", FL + ":152", "A cold flue may spill at first, so run the appliance 10 more minutes to warm it and test again."],
+      ["A flue runs through a void. What are the inspection hatch rules?", "At least 300 × 300 mm, no more than 1.5 m from any joint", "At least 150 × 150 mm, no more than 3 m from any joint", "At least 300 × 300 mm, one per room", "No hatches are needed if the flue is fanned", FL + ":135", "Hatches at least 300 × 300 mm and no more than 1.5 m from any joint, so every joint can be inspected."],
+      ["Domestic tightness test: what are the stabilisation and test times at 20–21 mbar?", "1 minute to stabilise, 2 minutes test", "2 minutes to stabilise, 1 minute test", "1 minute to stabilise, 1 minute test", "5 minutes to stabilise, 2 minutes test", T + ":30", "Raise to 20 mbar, allow 1 minute for temperature to settle, then watch for 2 minutes."],
+      ["How do you work out the purge volume for an installation?", "Installation volume × 1.5", "Installation volume × 5", "Meter badge capacity × 1.5", "Pipe length × 0.5", T + ":47", "Purge volume = installation volume × 1.5."],
+      ["Room CO test: at what level do you turn off appliances, ventilate and get people out?", "30 ppm", "10 ppm", "100 ppm", "350 ppm", CA + ":9", "No re-entry until it is below 10 ppm."],
+      ["A flueless appliance fails its CO/CO₂ ratio on a flue gas analysis. Classification?", "Immediately Dangerous", "At Risk", "Not to current standards", "No action if the customer accepts it", CA + ":48", "Flueless appliances put their products straight into the room. Open-flued and room-sealed ones that fail are At Risk."]
+    ] },
+    { id: "core", code: "DSG3 01B", title: "Core Knowledge", pass: 65, minutes: 75, qs: [
+      ["A U6/G4 meter passes 6 m³/h. What is that as a gross heat input?", "64.6 kW", "58.2 kW", "38.8 kW", "232.6 kW", GRT + ":14", "6 × 38.76 ÷ 3.6."],
+      ["What gas rate does a 35 kW net appliance need?", "3.608 m³/h", "3.25 m³/h", "2.93 m³/h", "4.31 m³/h", GRT + ":9", "Gross = 35 × 1.11 = 38.85 kW; ÷ 10.77."],
+      ["A metric meter reads 32.415 and then 32.436 after 2 minutes 3 seconds. What is the gas rate?", "0.615 m³/h", "0.63 m³/h", "0.021 m³/h", "1.23 m³/h", GRT + ":13", "0.021 × 3600 ÷ 123."],
+      ["How do you turn a gross heat input into net for natural gas?", "Divide by 1.11", "Multiply by 1.11", "Divide by 3.6", "Subtract 7 kW", GRT + ":9", "Gross includes the latent heat in the water vapour, so net = gross ÷ 1.11."],
+      ["What calorific value do the handouts use for natural gas?", "38.76 MJ/m³", "10.77 MJ/m³", "21 MJ/m³", "93.1 MJ/m³", CB + ":16", "The CV of natural gas varies by region; the handouts use about 38.76 MJ/m³."],
+      ["What is the meter outlet working pressure range on a domestic natural gas supply?", "18.5 to 23 mbar", "21 to 30 mbar", "15 to 21 mbar", "23 to 26 mbar", MT + ":51", "21 mbar +2 / −2.5."],
+      ["What is the maximum standing (lock-up) pressure on a low pressure supply?", "30 mbar", "21 mbar", "23 mbar", "37 mbar", RG + ":50", "Run an appliance briefly so the regulator locks up, then read at the meter test point: no more than 30 mbar."],
+      ["What is the maximum pressure drop from the meter to an appliance?", "1 mbar", "0.5 mbar", "2.5 mbar", "4 mbar", P + ":14", "21 mbar at the meter, at least 20 mbar at the appliance: no more than a 1 mbar drop across the pipework."],
+      ["Who may adjust a primary meter regulator?", "Only the gas transporter or someone acting for them", "Any Gas Safe registered engineer", "The gas supplier's call centre", "The householder", RG + ":5", "Primary regulators belong to the gas transporter; only they, or someone acting for them, may adjust them."],
+      ["How do you raise the outlet pressure of a spring-loaded regulator?", "Increase the spring compression (screw clockwise)", "Reduce the spring compression (screw anticlockwise)", "Partly close the inlet valve", "Fit a smaller injector", RG + ":11", "More spring compression holds the valve open longer, so outlet pressure rises. Less compression lowers it."],
+      ["On a medium pressure single-stage regulator, what is the relief valve setting?", "35 ± 3.5 mbar", "27.5 mbar", "47.5 ± 2.5 mbar", "75 mbar", RG + ":19", "Lock-up max 27.5; slam-shut 47.5 ± 2.5."],
+      ["What pressure range is a medium pressure supply?", "Above 75 mbar up to 2 bar", "Above 21 mbar up to 75 mbar", "Above 2 bar up to 7 bar", "Up to 30 mbar", MT + ":61", "Medium pressure (MOP) is over 75 mbar up to 2 bar; low pressure is 75 mbar and below."],
+      ["What kind of meter is an E6?", "Ultrasonic", "Diaphragm", "Rotary", "Turbine", MT + ":14", "U6/G4 are diaphragm meters; E6 is an electronic (ultrasonic) meter."],
+      ["What is the maximum pressure loss through a domestic meter at 6 m³/h?", "4 mbar", "1 mbar", "2 mbar", "8 mbar", MT + ":15", "At its 6 m³/h maximum, a domestic meter may lose up to 4 mbar."],
+      ["In meter sizing, what diversity factor is used for a cooker?", "0.4", "0.6", "0.8", "1", MT + ":19", "Combi 0.8, room heater 0.6, central heating boiler 1."],
+      ["Which gas is lighter than air?", "Natural gas", "Propane", "Butane", "All three are heavier than air", CB + ":15", "Natural gas 0.58; propane 1.5; butane 2.0."],
+      ["What are the flammability limits of natural gas in air?", "5 to 15%", "1.7 to 10.9%", "1.4 to 9.3%", "15 to 25%", CB + ":18", "Natural gas only burns between 5% and 15% gas in air: too lean below, too rich above."],
+      ["Roughly how much air does 1 volume of methane need to burn completely?", "10 volumes", "2 volumes", "5 volumes", "21 volumes", CB + ":24", "CH₄ + 2O₂ → CO₂ + 2H₂O; 2 volumes of oxygen is about 10 of air."],
+      ["Does natural gas contain carbon monoxide?", "No, CO only comes from incomplete combustion", "Yes, about 5%", "Yes, it is the odorant", "Only on medium pressure supplies", CB + ":13", "Natural gas is non-toxic. CO only appears when it burns without enough air."],
+      ["Which of these causes incomplete combustion?", "Vitiated (oxygen-starved) air", "A correctly set burner pressure", "A clean burner", "A clear, correctly sized flue", CB + ":41", "Vitiated air lacks oxygen, so the gas cannot burn completely and makes CO."],
+      ["What causes flame lift?", "Gas pressure too high or too much primary air", "Gas pressure too low", "A partly blocked injector", "A cold heat exchanger", CA + ":52", "Low pressure or a blocked injector causes lighting back."],
+      ["What is 14,420 mm² in cm²?", "144.2 cm²", "1,442 cm²", "14.42 cm²", "1.442 cm²", V + ":35", "1 cm² = 100 mm², so divide by 100: 14,420 ÷ 100 = 144.2 cm²."],
+      ["Warm air rising from a radiator and circulating round a room is which kind of heat transfer?", "Convection", "Conduction", "Radiation", "Evaporation", CH + ":17", "Warm air rises and cool air falls in a loop round the room: a convection current."],
+      ["What does a high U-value mean?", "More heat is lost through the material", "The material is a better insulator", "The material is thicker", "The room needs less ventilation", CH + ":14", "The U-value measures heat loss through a material; the lower it is, the better the insulator."],
+      ["Where may PE (polyethylene) gas pipe be used?", "Only below ground outside", "Anywhere inside if it is sleeved", "In roof spaces only", "Above ground outside in daylight", P + ":64", "PE is only for below-ground external runs, in its own duct, and must not be used inside a building."],
+      ["Which is true of compression joints on gas pipework?", "No PTFE or compound on them, and they must stay accessible", "They must be wrapped in PTFE", "They may be buried under floors", "They are not allowed on gas at all", P + ":38", "Compression joints are made dry (no tape or compound) and must stay accessible so they can be checked."],
+      ["How is PTFE tape applied to a threaded joint?", "On the external thread only, with a 50% overlap", "On the internal thread only", "On both threads with jointing compound", "One flat turn with no overlap", P + ":39", "Tape goes on the external (male) thread only, wound with the thread and half-overlapped."],
+      ["What colour is the O-ring in a press fitting made for gas?", "Yellow or tan", "Black", "Green", "Red", P + ":54", "Gas O-rings (butyl or NBR) are yellow or tan; black O-rings are for water and must not be used on gas."],
+      ["What is the support spacing for 15 mm copper gas pipe?", "2 m vertical, 1.5 m horizontal", "1.5 m vertical, 2 m horizontal", "3 m vertical, 2.5 m horizontal", "1 m vertical, 0.5 m horizontal", P + ":42", "Copper up to 15 mm: supports every 2 m vertical and 1.5 m horizontal."],
+      ["Who must install and remove primary meters?", "An Ofgem-approved meter installer (AMI)", "Any Gas Safe registered engineer", "The householder", "A building control officer", MT + ":5", "Primary meters may only be fitted or removed by an Ofgem-approved meter installer (AMI)."]
+    ] },
+    { id: "ef", code: "DSG3 11A", title: "Electrical Faults", pass: 60, minutes: 30, qs: [
+      ["What is the difference between safe isolation and safe to touch?", "Safe isolation proves the appliance is dead and can't be switched back on; safe to touch checks a live appliance won't shock you", "They are two names for the same test", "Safe to touch is done with the fuse out; safe isolation with it in", "Safe isolation is only for three-phase supplies", BE + ":32", "Safe isolation is for working on a dead appliance. Safe to touch checks a live one won't give you a shock."],
+      ["What is the correct order for safe isolation?", "Prove the indicator, isolate and lock off, test for dead, prove the indicator again", "Isolate, test for dead, prove the indicator", "Test for dead, isolate, lock off", "Lock off, prove the indicator, isolate", BE + ":42", "Prove the indicator, isolate and lock off, test for dead, then prove the indicator again."],
+      ["Which equipment is needed for safe isolation?", "An approved 2-pole voltage indicator, a proving unit and a lock-off kit", "A multimeter and insulating tape", "A voltage stick and a padlock", "A socket tester", BE + ":41", "An approved 2-pole voltage indicator, a proving unit (or known live source) and a lock-off kit."],
+      ["Can a multimeter be used to prove dead for safe isolation?", "No, it is not approved for it", "Yes, on the AC volts range", "Yes, if it is in calibration", "Only on the ohms range", BE + ":43", "GS38: multimeters and multifunction testers are not approved for proving dead."],
+      ["Testing for dead, you read 10 V between neutral and line. According to the handout, is it dead?", "Yes, up to about 15 V residual counts as dead", "No, anything above 0 V is live", "No, anything above 5 V is live", "Only if the reading falls to 0 V within a minute", BE + ":46", "Up to 15 V of residual voltage between neutral and line can show on an isolated circuit."],
+      ["Where should the key to your lock-off padlock be kept?", "On your person", "On top of the boiler", "In the toolbox", "With the customer", BE + ":45", "Keep the key in your pocket so nobody else can switch the circuit back on while you work."],
+      ["What does GS38 say about voltage sticks?", "They can show something is live but must not be used to prove dead", "They are the approved tool for proving dead", "They must not be used at all", "They may only be used on DC", BE + ":31", "Voltage sticks can tell you something is live, but must never be used to prove it is dead."],
+      ["What does \"OL\" mean on a multimeter set to ohms?", "Open circuit: no continuity", "Zero resistance: a short", "The battery is low", "The leads are reversed", BE + ":24", "OL (over limit) means the resistance is too high to measure: an open circuit, no continuity."],
+      ["Below what resistance does the continuity buzzer on the handout's meter sound?", "200 Ω", "1 Ω", "50 Ω", "1 MΩ", BE + ":25", "On the handout's meter the buzzer only sounds below 200 Ω."],
+      ["Which readings show correct polarity at an appliance?", "L–N about 230 V, L–E about 230 V, N–E 0–15 V", "L–N 230 V, L–E 0–15 V, N–E 230 V", "L–N 0 V, L–E 230 V, N–E 230 V", "L–N 230 V, L–E 0 V, N–E 0 V", BE + ":51", "Line to neutral and line to earth both read about 230 V; neutral to earth reads 0–15 V."],
+      ["Which readings show reverse polarity?", "L–E 0–15 V, L–N 230 V, N–E 230 V", "L–E 230 V, L–N 230 V, N–E 0–15 V", "L–E 230 V, L–N 0 V, N–E 230 V", "L–E 0 V, L–N 0 V, N–E 0 V", BE + ":57", "Line and neutral swapped: L–E reads 0–15 V and N–E reads 230 V."],
+      ["Which readings show a neutral fault?", "L–E 230 V, L–N 0 V, N–E 230 V", "L–E 0–15 V, L–N 230 V, N–E 230 V", "L–E 230 V, L–N 230 V, N–E 0–15 V", "L–E 0 V, L–N 230 V, N–E 0 V", BE + ":59", "Broken neutral: L–N reads 0 V and N–E reads 230 V."],
+      ["What is the pass value for an earth continuity check?", "Under 1 Ω", "Under 200 Ω", "Over 1 MΩ", "OL", BE + ":61", "Low resistance is good: earth continuity must be under 1 Ω, or find and fix the fault."],
+      ["What is a good result on a resistance to earth check (L–E)?", "OL or above 1 MΩ", "Under 1 Ω", "About 230 Ω", "The same as the lead resistance", BE + ":67", "High resistance is good here: OL (or over 1 MΩ) means no leakage path from line to earth."],
+      ["On a short circuit check (L–N, switches on), which reading means there is a short?", "A reading equal to the resistance of the leads", "OL", "Several hundred ohms", "Above 1 MΩ", BE + ":64", "With switches on, L–N should show the circuit's resistance. A reading equal to the leads alone means a short."],
+      ["Under the Electricity at Work Regulations 1989, what is the only legal defence (Regulation 29)?", "Proving you took all reasonable steps and exercised due diligence", "Not knowing the regulations applied", "Being told to do it by your employer", "Holding a Gas Safe card", BE + ":39", "Reg 29: your defence is proving you took all reasonable steps and exercised all due diligence."],
+      ["What is the first stage of a logical fault-finding sequence?", "Collect evidence", "Replace the most likely part", "Pinpoint the fault", "Reset the appliance and leave", BE + ":132", "Collect evidence, analyse it, narrow it down, pinpoint, remove the cause, repair, then check it works."],
+      ["Before measuring a component's resistance, what must you do?", "Isolate it from the circuit", "Switch the appliance on", "Set the meter to AC volts", "Short its terminals together", BE + ":134", "Other parts of the circuit give false readings, so disconnect the component first."]
+    ] },
+    { id: "ec", code: "PDH3 01A", title: "Electrical Control of Heating", pass: 65, minutes: 20, qs: [
+      ["A 3 A fuse feeds a 230 V boiler. What is the minimum resistance of its components?", "About 77 Ω", "About 690 Ω", "About 13 Ω", "About 0.013 Ω", BE + ":9", "R = V ÷ I = 230 ÷ 3."],
+      ["What current does a 2.5 kW kettle draw on 230 V?", "About 10.9 A", "About 92 A", "About 5.75 A", "About 0.09 A", BE + ":11", "I = P ÷ V = 2500 ÷ 230."],
+      ["Up to what power does the handout say a 3 A plug or spur fuse is used?", "750 W", "250 W", "1,500 W", "3,000 W", BE + ":14", "BS 1362 fuses: 3 A for appliances up to 750 W (most boilers), 13 A for anything bigger."],
+      ["At what earth leakage current does a domestic RCD trip?", "30 mA", "3 mA", "300 mA", "3 A", BE + ":70", "Domestic RCDs trip at a 30 mA imbalance between line and neutral."],
+      ["What is the difference between an MCB and an RCBO?", "An MCB protects against overcurrent; an RCBO against overcurrent and earth leakage", "An MCB protects against earth leakage; an RCBO against overcurrent only", "They do the same job at different ratings", "An RCBO is only for lighting circuits", BE + ":72", "An MCB trips on overcurrent. An RCBO is an MCB and an RCD in one: overcurrent and earth leakage."],
+      ["How is a boiler's electrical supply normally isolated?", "A double-pole fused switch (normally 3 A) or a plug in an unswitched socket", "A single-pole light switch", "The room thermostat", "The 32 A MCB only", CH + ":71", "A double-pole fused spur (normally 3 A) or a plug in an unswitched socket; most boilers need a permanent supply."],
+      ["What is the difference between an S plan and a Y plan?", "S plan has two 2-port zone valves; Y plan has one 3-port mid-position valve", "S plan has one 3-port valve; Y plan has two 2-port valves", "S plan is gravity hot water; Y plan is fully pumped", "S plan is for combis only", BE + ":84", "S plan: two 2-port zone valves (CH and HW). Y plan: one 3-port mid-position valve."],
+      ["On a cylinder thermostat, what happens as the temperature rises to the set point?", "C and 1 break, C and 2 make", "C and 1 make, C and 2 break", "All three terminals join", "Nothing, it is a manual switch", BE + ":91", "C–1 is the calling contact. As it reaches temperature C–1 breaks and C–2 makes (satisfied)."],
+      ["What does the end switch on a 2-port zone valve do?", "Closes when the valve is open and sends power to fire the boiler", "Opens the valve when the boiler fires", "Cuts the power if the valve overheats", "Tells the programmer the time", BE + ":94", "When the zone valve has opened, its end switch makes and sends switched live to fire the boiler."],
+      ["A terminal carrying 30 A has a bad connection of 2 Ω. How much heat does it produce?", "1,800 W", "60 W", "15 W", "900 W", "", "P = I² × R = 30² × 2."],
+      ["Which is a rule for drawing a functional flow wiring diagram?", "Read left to right and top to bottom, neutrals on the right", "Earths are always drawn first", "Neutrals go on the left", "Linked parts are joined by solid lines", BE + ":82", "Functional flow diagrams read left to right and top to bottom, neutrals on the right, and earths left out (unless part of flame monitoring)."],
+      ["Which checks are made before reinstating the supply after electrical work?", "Polarity, earth continuity, short circuit and resistance to earth", "Polarity only", "A tightness test and a gas rate", "Insulation resistance at 1,000 V only", BE + ":136", "Polarity, earth continuity, short circuit and resistance to earth, all before the supply goes back on."]
+    ] },
+    { id: "des", code: "DSG3 04A", title: "Design of Domestic Systems", pass: 65, minutes: 20, qs: [
+      ["What does a combination boiler do away with?", "The hot water cylinder and loft cistern", "The expansion vessel", "The flue", "The gas meter regulator", CH + ":45", "A combi heats mains water instantly, so there is no hot water cylinder and no loft cistern."],
+      ["What is a CPSU?", "A combination boiler with a large heat store that heats mains water through a coil", "A regular boiler with an external pump", "An unvented cylinder with a solar coil", "A back boiler behind a gas fire", CH + ":47", "The store holds heating water; mains water picks up heat through a coil, giving near-mains pressure hot water."],
+      ["Which parts does a system boiler contain that a regular boiler does not?", "Expansion vessel, pressure relief valve, pump and overheat thermostat", "A plate heat exchanger and diverter valve", "A feed and expansion cistern", "A draught diverter", CH + ":43", "A system boiler has the sealed-system parts built in: expansion vessel, PRV, pump and overheat stat."],
+      ["Which is a drawback of a cast iron regular boiler?", "Heavy, holds a lot of water and has low efficiency", "Noisy and needs a bypass", "Cannot be used on open-vented systems", "Needs complex controls", CH + ":34", "Cast iron is heavy, holds a lot of water, heats up slowly and is less efficient."],
+      ["Which is a drawback of a low water content heat exchanger?", "Noisy, pumped systems only, and usually needs a bypass", "Heavy and slow to warm up", "Only suits gravity hot water", "Cannot be used on sealed systems", CH + ":35", "It needs a pump and usually a bypass, can be noisy, and system debris blocks it easily."],
+      ["How does a condensing boiler gain its extra efficiency?", "It recovers latent heat from the water vapour in the flue gases", "It burns the gas at a higher pressure", "It runs the flue gases hotter", "It preheats the gas supply", CH + ":48", "It cools the flue gases until water vapour condenses, recovering the latent heat into the CH return."],
+      ["On a sealed heating system, the pressure relief valve must be set no higher than:", "3 bar", "1.5 bar", "6 bar", "10 bar", CH + ":60", "The PRV relieves at no more than 3 bar, and its discharge must be visible and safe."],
+      ["What is the minimum internal diameter of the open vent pipe on an open-vented heating system?", "19 mm", "15 mm", "10 mm", "28 mm", CH + ":58", "At least 19 mm, rising all the way to above the F&E cistern, with no valves in it."],
+      ["When is inhibitor added to a heating system?", "After a full cold and hot flush", "Before the first fill", "Only when a radiator leaks", "Before the hot flush", CH + ":65", "Flush cold and hot first, then add inhibitor and record it (usually on the boiler)."],
+      ["What is the typical flow rate of a gas multipoint water heater?", "About 5 to 10 litres per minute", "About 1 to 2 litres per minute", "About 20 to 30 litres per minute", "About 50 litres per minute", WH + ":15", "Multipoints only manage about 5–10 l/min, which is fine for basins and sinks but slow for a bath."],
+      ["A boiler is to be fitted under the stairs. What is required?", "A room-sealed boiler, with the space lined to give at least 30 minutes' fire resistance", "An open-flued boiler with a 100 cm² vent", "Nothing special", "A boiler under 14 kW gross with an atmosphere sensing device", CH + ":56", "It must be room sealed, with the space lined to give at least half an hour of fire resistance."],
+      ["How is a room's fabric heat loss worked out?", "Area × U-value × temperature difference", "Volume × air changes × 0.33", "Area × temperature difference ÷ U-value", "Boiler output ÷ floor area", CH + ":11", "For each wall, roof, floor and window: area (m²) × U-value × ΔT. Add ventilation losses on top."]
+    ] },
+    { id: "wa", code: "DGU3 1.5A", title: "WRAS (Water Regulations) A", pass: 80, minutes: 50, qs: [
+      ["Which five things do the Water Fittings Regulations aim to prevent?", "Waste, misuse, undue consumption, contamination and erroneous measurement", "Leaks, noise, frost, scale and corrosion", "Waste, theft, flooding, noise and backflow", "Contamination, legionella, scalding, waste and frost", WR + ":6", "Waste, misuse, undue consumption, contamination and erroneous measurement."],
+      ["When did the Water Supply (Water Fittings) Regulations take effect in England and Wales?", "1 July 1999", "1 April 1974", "1 January 2013", "1 October 2009", WR + ":3", "England and Wales: 1 July 1999 (Northern Ireland 2009)."],
+      ["Who enforces the Water Fittings Regulations?", "The water undertakers", "The HSE", "Gas Safe Register", "Building control", WR + ":18", "Each water undertaker (water company) enforces the Regulations in its area."],
+      ["How long does the water undertaker have to respond to a notification?", "Ten working days", "Five working days", "28 days", "24 hours", WR + ":11", "No reply in that time means consent is treated as given."],
+      ["Which of these is notifiable work?", "A bath holding more than 230 litres", "Replacing a tap washer", "A washing machine in a house", "A pump delivering 10 litres a minute", WR + ":12", "Pumps are notifiable over 12 l/min."],
+      ["Which part of the service pipe belongs to the water undertaker?", "The communication pipe", "The supply pipe", "The distributing pipe", "The warning pipe", WR + ":40", "The communication pipe runs to the boundary and is the undertaker's; the supply pipe beyond it is the owner's."],
+      ["What is a distributing pipe?", "A pipe carrying water from a storage cistern, under pressure from that cistern", "The pipe from the main to the boundary", "Any pipe under mains pressure", "The overflow from a cistern", WR + ":41", "A distributing pipe is fed from a storage cistern, under pressure from that cistern, not from the mains."],
+      ["What is back siphonage?", "Backflow caused by the upstream pressure falling below atmospheric", "Any flow from a hot pipe into a cold pipe", "Water hammer in the supply pipe", "Flow through a warning pipe", WR + ":36", "When upstream pressure falls below atmospheric, water can be sucked back into the supply."],
+      ["Which material is banned in contact with drinking water?", "Lead", "Copper", "Stainless steel", "Polyethylene", WR + ":61", "Lead can poison drinking water. Hemp, tar-coated rope and bitumen-based materials are banned too."],
+      ["What pressure must a water fitting withstand?", "1.5 times its maximum working pressure", "Twice its maximum working pressure", "Its maximum working pressure", "10 bar in all cases", WR + ":45", "Fittings must withstand 1.5 × their maximum working pressure."],
+      ["What is dezincification?", "Zinc leaching out of brass, leaving it weak and porous", "Scale building up inside copper pipe", "Rusting of galvanised steel", "Lead dissolving into soft water", WR + ":54", "Water strips zinc out of some brasses, leaving a weak, porous copper shell; use DZR fittings."],
+      ["What is the depth range for underground water pipes?", "At least 750 mm and no deeper than 1350 mm", "At least 375 mm and no deeper than 750 mm", "At least 450 mm and no deeper than 1000 mm", "At least 1 m and no deeper than 2 m", WR + ":84", "At least 750 mm for frost protection, and no deeper than 1350 mm so the pipe stays reachable."],
+      ["What is the maximum cold water temperature under the regulations in England and Wales?", "25 °C", "20 °C", "15 °C", "30 °C", WR + ":21", "Scotland and Northern Ireland: 20 °C."],
+      ["Where should the stop valve be in a house?", "Inside, above floor level, near where the supply enters", "Outside in the footpath only", "In the loft next to the cistern", "Under the bath", WR + ":71", "Inside, above floor level, near where the supply enters, so the occupier can reach it quickly."],
+      ["Which water fittings must not be concealed?", "Any joint, and any fitting that needs operating or maintaining", "Only stop valves", "Only plastic pipes", "None, anything can be concealed", WR + ":58", "Joints and anything that has to be operated or maintained must stay accessible, not concealed."],
+      ["What clearance does NJUG recommend between gas and water service pipes?", "270 mm", "25 mm", "150 mm", "600 mm", WR + ":75", "NJUG says 270 mm between gas and water pipes, but some water companies ask for 350 mm, so check."]
+    ] },
+    { id: "wb", code: "DGU3 1.5B", title: "WRAS (Water Regulations) B", pass: 80, minutes: 60, qs: [
+      ["What is fluid category 1?", "Wholesome water", "Water changed in taste, smell or temperature", "A slight health hazard", "A serious health hazard", WR + ":21", "Cat 1 is wholesome water straight from the undertaker's main."],
+      ["Which fluid category is a serious health hazard?", "Category 5", "Category 3", "Category 4", "Category 1", WR + ":28", "Cat 5 is a serious health hazard: pathogens (e.g. sewage), radioactive or very toxic substances."],
+      ["What protects against a fluid category 2 risk?", "A single check valve", "A double check valve", "An RPZ valve", "A type AA air gap only", WR + ":23", "A single check valve (verifiable or not) protects against Cat 2, an aesthetic risk only."],
+      ["What protects against a fluid category 3 risk?", "A double check valve", "A single check valve", "A service valve", "Nothing is needed", WR + ":24", "Cat 3 is a slight health hazard, so it needs a double check valve."],
+      ["Which of these is a fluid category 4 risk?", "Non-domestic central heating", "A domestic washing machine", "A WC pan", "A domestic kitchen sink mixer", WR + ":26", "Domestic central heating water is Cat 3; in non-domestic premises it is Cat 4."],
+      ["What protects against a fluid category 4 risk?", "An RPZ valve", "A single check valve", "A double check valve", "A stop valve", WR + ":26", "An RPZ valve protects up to Cat 4 (significant hazard); Cat 5 needs an air gap or similar."],
+      ["Which of these is a fluid category 5 risk?", "A WC or urinal", "A domestic bath", "A domestic washing machine", "Water softened by a domestic softener", WR + ":28", "WCs and urinals hold human waste with pathogens, so they are Cat 5."],
+      ["How big is a type AA air gap?", "20 mm or twice the inlet's internal diameter, whichever is greater", "10 mm or the inlet's internal diameter, whichever is greater", "25 mm in all cases", "300 mm above the spill-over level", WR + ":110", "AA air gap: unrestricted, at least 20 mm or twice the inlet bore, whichever is greater."],
+      ["What is the air gap for a tap over a basin (AUK2) with an inlet up to G½?", "20 mm", "25 mm", "70 mm", "5 mm", WR + ":117", "Over G½ up to G¾: 25 mm. Over G¾: 70 mm."],
+      ["What is true of an RPZ valve?", "Type BA, protects up to category 4, and always needs the water undertaker's consent", "Type AA, protects up to category 5, no consent needed", "Type DC, protects up to category 3", "Type BA, protects up to category 5", WR + ":119", "RPZ (type BA) protects up to Cat 4. Notification and consent are always needed, even for approved contractors."],
+      ["How high must a type DC pipe interrupter be above the spill-over level?", "At least 300 mm", "At least 20 mm", "At least 150 mm", "At least 1 m", WR + ":118", "A DC interrupter needs at least 300 mm above the spill-over level, with no tap or valve after it."],
+      ["What is the maximum single flush volume for a new WC cistern?", "6 litres", "4 litres", "7.5 litres", "9 litres", WR + ":152", "New WCs: single flush 6 litres max. On dual flush, the small flush is no more than 2/3 of the large."],
+      ["Can a pressure flushing valve be used on a WC in a house?", "No, only in non-domestic premises", "Yes, with a double check valve", "Yes, if the pressure is over 2 bar", "Yes, on the ground floor only", WR + ":152", "Pressure flushing valves may only be used on WCs in non-domestic premises."],
+      ["What is the flushing limit for an automatic cistern serving a single urinal bowl?", "10 litres per hour", "7.5 litres per hour", "6 litres per flush", "27 litres per hour", WR + ":160", "10 l/h per bowl for a single urinal; 7.5 l/h per position for two or more."],
+      ["What is the water limit for a washing machine?", "27 litres per kg of load", "48 litres per kg of load", "4.5 litres per kg of load", "10 litres per kg of load", WR + ":168", "Washer-dryer 48 l/kg; dishwasher 4.5 l per place setting."],
+      ["How much expansion is allowed for in a hot water system?", "4% of the system volume", "1% of the system volume", "10% of the system volume", "25% of the system volume", WR + ":144", "Water expands about 4% when heated, vented or unvented, so the design must allow for it."],
+      ["What is the rule for a filling loop on a sealed heating system?", "It is a temporary connection and must be removed after filling", "It must stay connected with both valves open", "It must be at least 22 mm", "It needs no backflow protection if left in place", WR + ":148", "Temporary filling loops must be disconnected after filling; a permanent link needs proper backflow protection."],
+      ["Can a valve be fitted on the cold feed from an F&E cistern to the boiler?", "No, it is the main route for expansion", "Yes, a full-bore lever valve", "Yes, if it is labelled", "Yes, but only a gate valve", WR + ":135", "The cold feed is the main expansion route; closing it could make the system explosive."],
+      ["How much clear access is needed above a loft cistern to reach the float valve?", "At least 350 mm", "At least 150 mm", "At least 1 m", "At least 50 mm", WR + ":130", "Leave at least 350 mm clear above the cistern to reach the float valve."],
+      ["What is the rule for connecting ponds, fountains and pools?", "No supply or distributing pipe may be permanently or directly connected", "A single check valve is enough", "They may be connected through a service valve", "Only pools over 10,000 litres are restricted", WR + ":170", "No permanent or direct connection: they must be filled by a protected method such as an air gap."]
+    ] },
+    { id: "uv", code: "DGU3 1.6A", title: "Unvented Hot Water (G3)", pass: 65, minutes: 50, qs: [
+      ["What defines an unvented hot water storage system?", "A vessel fed from a supply pipe or dedicated cistern with no vent pipe", "Any cylinder over 15 litres", "A cylinder fed from a loft cistern with an open vent", "A combination boiler", HW + ":20", "Fed from the mains (supply pipe) or a dedicated cistern, with no open vent; it relies on safety valves instead."],
+      ["Up to what storage volume are small water heaters excluded from the full G3 requirements?", "15 litres", "5 litres", "50 litres", "100 litres", HW + ":21", "Heaters and combis storing 15 litres or less, with the right temperature and pressure devices, generally satisfy G3."],
+      ["Which is an advantage of unvented hot water?", "Balanced hot and cold pressures and no loft cistern", "Stored water is still available if the mains fails", "It works well on poor mains pressure", "It needs no maintenance", HW + ":45", "Mains-fed hot and cold balance at taps and showers, with no loft cistern to freeze or contaminate."],
+      ["Which is a disadvantage of unvented hot water?", "No stored water if the mains fails", "Low pressure at the taps", "It needs a loft cistern", "It can only go in the loft", HW + ":46", "With no stored cold water, there is no hot water backup if the mains goes off; it also needs good mains pressure and flow."],
+      ["What is the difference between an unvented unit and a package?", "Unit: all devices factory fitted. Package: safety devices factory fitted, the rest fitted by the installer", "Unit: fitted by the installer. Package: all factory fitted", "A unit is under 15 litres, a package over", "A unit is direct, a package indirect", HW + ":69", "Unit: every device factory fitted. Package: the safety devices factory fitted, the other devices fitted by the installer."],
+      ["What is the order of the three temperature safety levels on an unvented cylinder?", "Control thermostat, high-limit energy cut-out, temperature and pressure relief valve", "Temperature and pressure relief valve, control thermostat, energy cut-out", "Energy cut-out, expansion valve, control thermostat", "Control thermostat, expansion vessel, tundish", HW + ":57", "Control stat first, then the high-limit energy cut-out, then the T&P relief valve that dumps hot water."],
+      ["According to the handout, at what maximum temperature does the high-limit energy cut-out operate?", "90 °C", "60 °C", "100 °C", "110 °C", HW + ":60", "The energy cut-out (max 90 °C) cuts the heat source if the control stat fails."],
+      ["What must stored hot water never exceed (Approved Document G3)?", "100 °C", "60 °C", "80 °C", "143 °C", HW + ":53", "Above 100 °C under pressure, the stored water can flash to steam, so G3 says it must never get there."],
+      ["Which of these is a functional control, not a safety control?", "Pressure reducing valve", "Temperature and pressure relief valve", "High-limit energy cut-out", "Control thermostat", HW + ":55", "The PRV sets working pressure. The control stat, energy cut-out and T&P valve are the safety controls."],
+      ["What is in a combination valve?", "Isolation valve, non-return valve, line strainer and pressure reducing valve", "Expansion vessel, tundish and relief valve", "Thermostat, cut-out and T&P valve", "Stop valve and drain cock only", HW + ":64", "One valve body holds the isolation valve, non-return valve, line strainer and pressure reducing valve."],
+      ["What are D1 and D2?", "D1 runs from the valve to the tundish; D2 from the tundish to the discharge point", "D1 is the cold feed; D2 is the hot draw-off", "D1 runs from the tundish to outside; D2 from the valve to the tundish", "D1 is the vent; D2 is the overflow", HW + ":71", "D1 runs from the relief valve to the tundish; D2 runs from the tundish to where it discharges."],
+      ["According to the handout, what is the minimum fall on a D2 pipe?", "1:200", "1:50", "1:10", "Level is acceptable", HW + ":72", "D2 must fall continuously (1:200 minimum), be metal or rated for 95 °C, and be a size up from the valve outlet."],
+      ["A 22 mm D2 from a ½\" valve: what is the maximum straight length and the allowance per bend?", "9 m, less 0.8 m per bend", "9 m, less 0.5 m per bend", "18 m, less 1 m per bend", "6 m, less 0.8 m per bend", HW + ":73", "AD G3 Table 1: 22 mm D2 from a ½\" valve, 9 m straight length max, less 0.8 m for each bend."],
+      ["A 22 mm D2 from a ½\" valve has four elbows. How much straight pipe is allowed?", "5.8 m", "7 m", "9 m", "4.2 m", HW + ":73", "9 − (4 × 0.8)."],
+      ["What is the most D2 pipes allowed into one hopper?", "Six", "Two", "Four", "Ten", HW + ":78", "No more than six per hopper, so a discharging unit can be traced quickly."],
+      ["How high may a low-level discharge terminate above the ground?", "No more than 100 mm", "No more than 300 mm", "At least 500 mm", "No more than 1 m", HW + ":75", "Low-level discharges end no more than 100 mm above the ground, with a protective cage where people have access."],
+      ["Why can an overheated unvented cylinder explode?", "If pressure drops suddenly, superheated water flashes to steam and expands about 1600 times", "The gas supply ignites inside the cylinder", "The expansion vessel fills with air", "The anode reacts with the water", HW + ":48", "Water under pressure stays liquid above 100 °C. If pressure drops, it flashes to steam that is 1600 × bigger."],
+      ["What is the typical operating pressure range of unvented systems?", "1.5 to 3.5 bar", "0.1 to 1 bar", "6 to 10 bar", "21 mbar", HW + ":81", "Unvented systems typically run at 1.5 to 3.5 bar, set by the pressure reducing valve."],
+      ["What is the maximum temperature for a bath outlet under Approved Document G?", "48 °C", "43 °C", "55 °C", "60 °C", HW + ":99", "AD G: bath hot water max 48 °C (37–46 °C recommended; 43 °C in care homes)."],
+      ["What is the TMV cold fail-safe test?", "Isolate the cold; any flow must be below 46 °C", "Isolate the hot; the flow must stop within 5 seconds", "Run both; the mix must be 60 °C", "Isolate the cold; the flow must increase", HW + ":104", "Turn off the cold to the TMV: it should shut off, and any water still flowing must be under 46 °C."],
+      ["What mains supply does an unvented system need as a minimum?", "About 1.5–2 bar dynamic pressure and around 20 litres per minute", "About 0.5 bar and 5 litres per minute", "About 6 bar and 50 litres per minute", "Any supply will do", HW + ":111", "The handout's design figures: about 1.5 bar mains pressure and around 22 l/min flow."],
+      ["Up to what size must an unvented system be a proprietary unit or package?", "500 litres and 45 kW", "15 litres and 3 kW", "100 litres and 12 kW", "1,000 litres and 70 kW", HW + ":118", "Approved Document G3: systems up to 500 litres and 45 kW should be a proprietary unit or package."],
+      ["An installer is not in a competent person scheme. When must building control be notified after commissioning?", "Within 5 days", "Within 30 days", "Within 24 hours", "No notice is needed", HW + ":121", "Non-scheme installers give building control advance notice, then notify within 5 days of commissioning."],
+      ["A customer complains of milky hot water that clears after a few seconds. What is the cause?", "Oxygenated water, which is normal", "A failed anode", "Legionella", "Scale from the cylinder", HW + ":125", "Milky water is tiny air bubbles coming out of solution; it clears from the bottom up in seconds."],
+      ["The expansion valve discharges intermittently. What is the likely cause?", "The expansion vessel pressure is wrong (low or high)", "The pressure reducing valve has failed", "The control thermostat is set too low", "The tundish is blocked", HW + ":124", "A continual discharge points to the pressure reducer or the valve not seating."],
+      ["What is the minimum hot water storage temperature for legionella control?", "60 °C", "45 °C", "50 °C", "70 °C", CH + ":19", "Store hot water at 60 °C or above to kill legionella bacteria."]
+    ] }
+  ];
+})(globalThis.GR);
+</script>
+<script>// Practice exams on the Exams tab. Practice mode marks each answer straight away; exam mode only at the end, like the real thing.
+(function (GR) {
+  var U = GR.ui, esc = U.esc, cur = null; // cur = the sitting in progress (or finished and showing its result)
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // A sitting: questions and their four options in a fresh random order each time.
+  GR.quizStart = function (p, exam) {
+    return { p: p, exam: !!exam, i: 0, done: false, qs: shuffle(p.qs.slice()).map(function (q) { return { q: q, opts: shuffle(q.slice(1, 5)), pick: null, flag: false }; }) };
+  };
+  GR.quizScore = function (s) { return s.qs.filter(function (x) { return x.pick === x.q[1]; }).length; };
+  function source(q) { // "doc-id:page" becomes a button that opens the handout at that page
+    var m = /^([\w-]+):(\d+)$/.exec(q[5] || "");
+    return (q[6] ? '<span class="small mute">' + esc(q[6]) + "</span> " : "") + (m ? U.ref({ doc: m[1], page: m[2] }) : "");
+  }
+  // shown under a grey (not clickable) handout link: that PDF is not loaded in this browser yet
+  var GREY = '<p class="small mute">Grey handout link? That PDF is not loaded yet. Open <b>My files</b> and pick your gas course folder with the Access handouts in it (easiest on a PC). The links then turn into buttons that open the handout at that page.</p>';
+  function hint(h) { return /class="ref off"/.test(h) ? GREY : ""; }
+
+  function list() {
+    var best = U.S.quiz || {};
+    return '<div class="card"><h2>Practice exams <small>multiple choice, like the real ones</small></h2>' +
+      '<p class="mute small"><b>Practice</b>: pick an answer and you see straight away if it is right, why, and the handout page to check. Your first answer counts. <b>Exam mode</b>: like the real exam, you can change answers and only see the marks at the end. Questions and options are shuffled every time; each answer comes from a flashcard checked against your handouts. Not timed.</p>' +
+      GR.PAPERS.map(function (p) {
+        var b = best[p.id];
+        return '<div class="qz-paper"><div class="row"><b style="flex:1 1 200px">' + esc(p.title) + ' <span class="mute small">' + esc(p.code) + "</span></b>" +
+          '<span class="mute small">' + p.qs.length + " questions · pass " + p.pass + "%</span>" +
+          (b == null ? "" : '<span class="tag ' + (b >= p.pass ? "ok" : "warn") + '">best ' + b + "%</span>") +
+          '<button type="button" class="btn pri" data-quiz="' + p.id + '">Practice</button><button type="button" class="btn" data-quiz="' + p.id + '" data-mode="exam">Exam mode</button></div></div>';
+      }).join("") + "</div>";
+  }
+  function question(s) {
+    var x = s.qs[s.i], last = s.i === s.qs.length - 1, done = x.pick != null && !s.exam, right = x.pick === x.q[1];
+    return '<div class="card"><h2>' + esc(s.p.title) + (s.exam ? " · exam mode" : "") + " <small>Question " + (s.i + 1) + " of " + s.qs.length + '</small></h2><div class="qz-nums">' +
+      s.qs.map(function (y, n) {
+        var got = y.pick == null ? "" : s.exam ? "a" : y.pick === y.q[1] ? "r" : "w";
+        return '<button type="button" data-qn="' + n + '" class="' + (n === s.i ? "c" : y.flag ? "f" : got) + '" aria-label="Question ' + (n + 1) +
+          (y.flag ? ", flagged" : got === "a" ? ", answered" : got === "r" ? ", right" : got === "w" ? ", wrong" : "") + '">' + (n + 1) + "</button>";
+      }).join("") + '</div><p class="qz-q">' + (s.i + 1) + ") " + esc(x.q[0]) + "</p>" +
+      // answered: options lock, the right one goes green and a wrong pick red, like the homework but straight away
+      x.opts.map(function (o, n) {
+        return '<button type="button" class="qz-opt' + (done && o === x.q[1] ? " r" : done && o === x.pick ? " w" : "") + '" data-opt="' + n + '" aria-pressed="' + (x.pick === o) + '"' + (done ? " disabled" : "") + ">" + esc(o) + "</button>";
+      }).join("") +
+      (done ? '<div class="qz-fb ' + (right ? "r" : "w") + '" role="status"><b>' + (right ? "✓ Right" : "✗ Wrong. The answer is: " + esc(x.q[1])) + "</b><p>" + source(x.q) + "</p>" + hint(source(x.q)) + "</div>" : "") +
+      '<div class="row" style="margin-top:14px"><button type="button" class="btn" data-act="flag">' + (x.flag ? "Unflag Question" : "Flag Question") + "</button>" +
+      '<button type="button" class="btn pri" data-act="' + (last ? "finish" : "next") + '">' + (last ? "Finish" : "Next Question") + "</button>" +
+      '<span style="flex:1"></span><button type="button" class="btn" data-act="finish">Finish now</button><button type="button" class="btn bad" data-act="quit">Quit</button></div></div>';
+  }
+  function result(s) {
+    var n = s.qs.length, right = GR.quizScore(s), pct = Math.round(right / n * 100), wrong = s.qs.filter(function (x) { return x.pick !== x.q[1]; });
+    return '<div class="card"><h2>' + esc(s.p.title) + " <small>result</small></h2>" +
+      '<div class="kpis"><div class="kpi"><b>' + right + " / " + n + '</b><span>correct</span></div><div class="kpi"><b class="' + (pct >= s.p.pass ? "ok" : "bad") + '">' + pct + "%</b><span>" +
+      (pct >= s.p.pass ? "pass" : "below the pass mark") + " (about " + s.p.pass + '%)</span></div></div>' +
+      '<div class="row"><button type="button" class="btn pri" data-quiz="' + s.p.id + '"' + (s.exam ? ' data-mode="exam"' : "") + '>Try again</button><button type="button" class="btn" data-act="quit">Back to exams</button></div>' +
+      (wrong.length ? "<h3>To go over (" + wrong.length + ")</h3>" + hint(wrong.map(function (x) { return source(x.q); }).join("")) + wrong.map(function (x) {
+        return '<div class="qz-rev"><b>' + esc(x.q[0]) + '</b><p class="bad small">' + (x.pick == null ? "Not answered" : "You said: " + esc(x.pick)) + '</p><p class="ok">' + esc(x.q[1]) + "</p><p>" + source(x.q) + "</p></div>";
+      }).join("") : "<p>All correct.</p>") + "</div>";
+  }
+
+  GR.quizHtml = function (s) { return s.done ? result(s) : question(s); };
+  var exams = U.tabs.exams;
+  U.tabs.exams = function (el) {
+    if (cur) { el.innerHTML = GR.quizHtml(cur); return; }
+    exams(el);
+    el.querySelector(".intro").insertAdjacentHTML("afterend", list()); // practice papers above the nine exam cards
+  };
+
+  if (typeof document === "undefined") return;
+  U.$("tab-exams").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-quiz],[data-opt],[data-qn],[data-act]"), d = b && b.dataset, x = cur && cur.qs[cur.i];
+    if (!b) return;
+    if (d.quiz) cur = GR.quizStart(GR.PAPERS.filter(function (p) { return p.id === d.quiz; })[0], d.mode === "exam");
+    else if (!cur) return;
+    else if (d.opt) { if (x.pick == null || cur.exam) x.pick = x.opts[+d.opt]; } // practice: first answer counts
+    else if (d.qn) cur.i = +d.qn;
+    else if (d.act === "flag") x.flag = !x.flag;
+    else if (d.act === "next") cur.i++;
+    else if (d.act === "quit") { if (!cur.done && !confirm("Quit this practice exam? Your answers will be lost.")) return; cur = null; }
+    else if (d.act === "finish") {
+      var left = cur.qs.filter(function (y) { return y.pick == null; }).length;
+      if (left && !confirm(left + " question" + (left === 1 ? " is" : "s are") + " not answered. Finish anyway?")) return;
+      cur.done = true;
+      var pct = Math.round(GR.quizScore(cur) / cur.qs.length * 100), q = U.S.quiz = U.S.quiz || {};
+      if (!(q[cur.p.id] >= pct)) { q[cur.p.id] = pct; U.save(); } // keep the best score per paper
+    }
+    U.rerender("exams");
+    if (!d.opt && d.act !== "flag") this.scrollIntoView({ block: "start" });
+  });
 })(globalThis.GR);
 </script>
 
