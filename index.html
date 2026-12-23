@@ -2849,7 +2849,7 @@ b.onclick=function(){var n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{l
 <script>globalThis.GR = globalThis.GR || {};
 (function (GR) {
   var KEY = GR.STORE || "gasRevise"; // the personal build sets its own key
-  var OBJ = ["box", "flag", "scores", "steps", "misses", "examResults", "quiz"];
+  var OBJ = ["box", "flag", "scores", "steps", "misses", "examResults", "quiz", "wrong"];
   function isObj(x) { return x && typeof x === "object" && !Array.isArray(x); }
   // Each cleaner returns the fixed value, or undefined to drop the entry.
   function pct(v) { return typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(100, v)) : undefined; }
@@ -2886,7 +2886,7 @@ b.onclick=function(){var n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{l
     if (!Array.isArray(s.mine)) s.mine = [];
     s.mine = GR.cleanMine(s.mine);
     clean(s.scores, pct); clean(s.examResults, pct); clean(s.quiz, pct);
-    clean(s.box, count); clean(s.misses, count);
+    clean(s.box, count); clean(s.misses, count); clean(s.wrong, count);
     clean(s.steps, bool); clean(s.flag, bool);
     if (typeof s.qa !== "string") s.qa = "";
     moveMineIds(s);
@@ -2895,7 +2895,7 @@ b.onclick=function(){var n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{l
   // What a save holds, in words; "" when there is no progress in it at all.
   GR.summary = function (s) {
     function n(o) { return Object.keys(isObj(o) ? o : {}).filter(function (k) { return o[k] != null && o[k] !== false; }).length; }
-    return [[n(s.box), "flashcard", " answered"], [n(s.scores) + n(s.examResults) + n(s.quiz), "score", ""], [n(s.steps), "course step", ""], [n(s.flag), "flagged card", ""], [s.mine.length, "own card", ""],
+    return [[n(s.box), "flashcard", " answered"], [n(s.scores) + n(s.examResults) + n(s.quiz), "score", ""], [n(s.steps), "course step", ""], [n(s.flag), "flagged card", ""], [n(s.wrong), "exam mistake", " to go over"], [s.mine.length, "own card", ""],
       [n(s.watched), "webinar", " watched"], [Array.isArray(s.log) ? s.log.length : 0, "log entr", ""], [String(s.qa || "").trim() ? 1 : 0, "note", " for the tutor"]]
       .filter(function (x) { return x[0]; }).map(function (x) { var y = /entr$/.test(x[1]); return x[0] + " " + x[1] + (x[0] === 1 ? (y ? "y" : "") : y ? "ies" : "s") + x[2]; }).join(", ");
   };
@@ -3700,6 +3700,21 @@ globalThis.GR = globalThis.GR || {};
   GR.quizStart = function (p, exam) {
     return { p: p, exam: !!exam, i: 0, done: false, qs: shuffle(p.qs.slice()).map(function (q) { return { q: q, opts: shuffle(q.slice(1, 5)), pick: null, flag: false }; }) };
   };
+  // My mistakes: S.wrong = {question key: right answers still needed}. The key is the paper and a short code of the question's words,
+  // so a reworded question simply drops off the list.
+  GR.qKey = function (p, q) { for (var h = 5381, t = q[0], i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return p.id + ":" + h.toString(36); };
+  GR.PAPERS.forEach(function (p) { p.qs.forEach(function (q) { q.key = GR.qKey(p, q); }); });
+  GR.quizMark = function (S, x) { // one answered question: wrong = get it right twice, right = one less to go
+    var w = S.wrong, k = x.q.key;
+    if (x.pick !== x.q[1]) w[k] = 2; else if (w[k] > 1) w[k]--; else delete w[k];
+  };
+  GR.mistakes = function (S) {
+    var qs = [];
+    GR.PAPERS.forEach(function (p) { p.qs.forEach(function (q) { if (S.wrong[q.key]) qs.push(q); }); });
+    return { id: "mistakes", title: "My mistakes", qs: qs };
+  };
+  var GO = 20; // at most this many mistakes in one go
+  GR.mistakesStart = function (S) { var p = GR.mistakes(S); p.qs = shuffle(p.qs).slice(0, GO); return GR.quizStart(p); };
   GR.quizScore = function (s) { return s.qs.filter(function (x) { return x.pick === x.q[1]; }).length; };
   function source(q) { // "doc-id:page" becomes a button that opens the handout at that page
     var m = /^([\w-]+):(\d+)$/.exec(q[5] || "");
@@ -3710,9 +3725,10 @@ globalThis.GR = globalThis.GR || {};
   function hint(h) { return /class="ref off"/.test(h) ? GREY : ""; }
 
   function list() {
-    var best = U.S.quiz || {};
+    var best = U.S.quiz || {}, n = GR.mistakes(U.S).qs.length;
     return '<div class="card"><h2 tabindex="-1">Practice exams <small>multiple choice, like the real ones</small></h2>' +
-      '<p class="mute small"><b>Practice</b>: pick an answer and you see straight away if it is right, why, and the handout page to check. Your first answer counts. <b>Exam mode</b>: like the real exam, you can change answers and only see the marks at the end. Questions and options are shuffled every time; each answer comes from a flashcard checked against your handouts. Not timed.</p>' +
+      '<p class="mute small"><b>Practice</b>: pick an answer and you see straight away if it is right, why, and the handout page to check. Your first answer counts. <b>Exam mode</b>: like the real exam, you can change answers and only see the marks at the end. Questions and options are shuffled every time; each answer comes from a flashcard checked against your handouts. Not timed. Questions you get wrong are kept under <b>My mistakes</b> until you have got them right twice.</p>' +
+      (n ? '<div class="qz-paper"><div class="row"><b style="flex:1 1 200px">My mistakes</b><span class="mute small qz-n">' + n + " question" + (n === 1 ? "" : "s") + (n > GO ? ", " + GO + " at a time" : "") + '</span><button type="button" class="btn pri" data-quiz="mistakes">Practise</button></div></div>' : "") +
       GR.PAPERS.map(function (p) {
         var b = best[p.id];
         return '<div class="qz-paper"><div class="row"><b style="flex:1 1 200px">' + esc(p.title) + ' <span class="mute small">' + esc(p.code) + "</span></b>" +
@@ -3739,11 +3755,11 @@ globalThis.GR = globalThis.GR || {};
       '<span style="flex:1"></span><button type="button" class="btn" data-act="finish">Finish now</button><button type="button" class="btn bad" data-act="quit">Quit</button></div></div>';
   }
   function result(s) {
-    var n = s.qs.length, right = GR.quizScore(s), pct = Math.round(right / n * 100), wrong = s.qs.filter(function (x) { return x.pick !== x.q[1]; });
+    var own = s.p.id === "mistakes", more = own && GR.mistakes(U.S).qs.length, n = s.qs.length, right = GR.quizScore(s), pct = Math.round(right / n * 100), wrong = s.qs.filter(function (x) { return x.pick !== x.q[1]; });
     return '<div class="card"><h2 tabindex="-1">' + esc(s.p.title) + " <small>result</small></h2>" +
-      '<div class="kpis"><div class="kpi"><b>' + right + " / " + n + '</b><span>correct</span></div><div class="kpi"><b class="' + (pct >= s.p.pass ? "ok" : "bad") + '">' + pct + "%</b><span>" +
-      (pct >= s.p.pass ? "pass" : "below the pass mark") + " (about " + s.p.pass + '%)</span></div></div>' +
-      '<div class="row"><button type="button" class="btn pri" data-quiz="' + s.p.id + '"' + (s.exam ? ' data-mode="exam"' : "") + '>Try again</button><button type="button" class="btn" data-act="quit">Back to exams</button></div>' +
+      '<div class="kpis"><div class="kpi"><b>' + right + " / " + n + '</b><span>correct</span></div>' + (own ? '<div class="kpi"><b>' + more + "</b><span>still to go over</span></div></div>" : '<div class="kpi"><b class="' + (pct >= s.p.pass ? "ok" : "bad") + '">' + pct + "%</b><span>" +
+      (pct >= s.p.pass ? "pass" : "below the pass mark") + " (about " + s.p.pass + '%)</span></div></div>') +
+      '<div class="row">' + (own && !more ? "" : '<button type="button" class="btn pri" data-quiz="' + s.p.id + '"' + (s.exam ? ' data-mode="exam"' : "") + ">" + (own ? "Keep going" : "Try again") + "</button>") + '<button type="button" class="btn" data-act="quit">Back to exams</button></div>' +
       (wrong.length ? "<h3>To go over (" + wrong.length + ")</h3>" + hint(wrong.map(function (x) { return source(x.q); }).join("")) + wrong.map(function (x) {
         return '<div class="qz-rev"><b>' + esc(x.q[0]) + '</b><p class="bad small">' + (x.pick == null ? "Not answered" : "You said: " + esc(x.pick)) + '</p><p class="ok">' + esc(x.q[1]) + "</p><p>" + source(x.q) + "</p></div>";
       }).join("") : "<p>All correct.</p>") + "</div>";
@@ -3762,9 +3778,13 @@ globalThis.GR = globalThis.GR || {};
   U.$("tab-exams").addEventListener("click", function (e) {
     var b = e.target.closest("[data-quiz],[data-opt],[data-qn],[data-act]"), d = b && b.dataset, x = cur && cur.qs[cur.i];
     if (!b) return;
-    if (d.quiz) cur = GR.quizStart(GR.PAPERS.filter(function (p) { return p.id === d.quiz; })[0], d.mode === "exam");
+    if (d.quiz === "mistakes") cur = GR.mistakesStart(U.S);
+    else if (d.quiz) cur = GR.quizStart(GR.PAPERS.filter(function (p) { return p.id === d.quiz; })[0], d.mode === "exam");
     else if (!cur) return;
-    else if (d.opt) { if (x.pick == null || cur.exam) x.pick = x.opts[+d.opt]; } // practice: first answer counts
+    else if (d.opt) {
+      if (cur.exam) x.pick = x.opts[+d.opt];
+      else if (x.pick == null) { x.pick = x.opts[+d.opt]; GR.quizMark(U.S, x); U.save(); } // practice: first answer counts
+    }
     else if (d.qn) cur.i = +d.qn;
     else if (d.act === "flag") x.flag = !x.flag;
     else if (d.act === "next") cur.i++;
@@ -3773,8 +3793,9 @@ globalThis.GR = globalThis.GR || {};
       var left = cur.qs.filter(function (y) { return y.pick == null; }).length;
       if (left && !confirm(left + " question" + (left === 1 ? " is" : "s are") + " not answered. Finish anyway?")) return;
       cur.done = true;
+      if (cur.exam) { cur.qs.forEach(function (y) { if (y.pick != null) GR.quizMark(U.S, y); }); U.save(); }
       var pct = Math.round(GR.quizScore(cur) / cur.qs.length * 100), q = U.S.quiz = U.S.quiz || {};
-      if (!(q[cur.p.id] >= pct)) { q[cur.p.id] = pct; U.save(); } // keep the best score per paper
+      if (cur.p.id !== "mistakes" && !(q[cur.p.id] >= pct)) { q[cur.p.id] = pct; U.save(); } // keep the best score per paper
     }
     U.rerender("exams");
     // the redraw replaced the button that had the keyboard: put it back on the same thing, or on what is new
